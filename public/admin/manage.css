@@ -94,21 +94,73 @@ button.edit {
   color: var(--accent);
 }
 button.danger,
-[role='alert']:not(:empty),
-.message.error {
+[role='alert']:not(:empty) {
   color: #b22139;
 }
 button:disabled {
   opacity: 0.52;
 }
-.message:not(:empty),
 [role='alert']:not(:empty) {
   margin-top: 16px;
   font-size: 14px;
 }
 .message {
-  color: #087754;
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  z-index: 10;
+  pointer-events: none;
+  width: fit-content;
+  max-width: min(480px, 92vw);
+  padding: 12px 19px;
+  border-radius: 14px;
+  background: #242338;
+  color: #fff;
+  box-shadow: 0 6px 24px #1a1b2e24;
+  font-size: 14px;
   text-align: center;
+  opacity: 0;
+}
+.message.visible {
+  opacity: 1;
+}
+.message.error {
+  background: #9e1933;
+}
+.message:empty {
+  padding: 0;
+}
+.row [data-action='visibility'] {
+  width: 62px;
+  white-space: nowrap;
+}
+#apps {
+  overflow-anchor: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .message {
+    transform: translateY(6px);
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
+  }
+  .message.visible {
+    transform: translateY(0);
+  }
+  .thumb,
+  .summary {
+    transition: opacity 180ms ease;
+  }
+  dialog[open] {
+    animation: appear 160ms ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
 }
 .tools,
 .row,
@@ -247,5 +299,49 @@ html:has(dialog[open]) {
   }
   .bar strong {
     font-size: 12px;
+  }
+}
+.sort-hint {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+.row .grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  flex: 0 0 40px;
+  min-width: 0;
+  height: 44px;
+  border: none;
+  padding: 0;
+  margin-inline: -8px;
+  color: #71758e;
+}
+.row .grip:hover,
+.grip:focus,
+.row.dragging .grip {
+  color: var(--accent);
+  background: #f4f2ff;
+}
+.row:has(.grip:focus-visible) {
+  border-color: #b9a6f9;
+}
+.sorting {
+  user-select: none;
+}
+.row.dragging {
+  position: relative;
+  z-index: 1;
+  border-color: #ad99ff;
+  box-shadow: 0 8px 26px #29205424;
+}
+.row.dragging .grip {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sorting .row:not(.dragging) {
+    transition: transform 150ms ease-out;
   }
 }

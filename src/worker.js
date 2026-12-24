@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { initial, validate, readCover, FormError, developer, policyText } from './catalog.js';
+import { initial, validate, reorder, readCover, FormError, developer, policyText } from './catalog.js';
 import { card, policy } from './render.js';
 import { activeSessions, signIn, sessionId, setSession } from './auth.js';
 
@@ -53,14 +53,13 @@ export class AppDirectory extends DurableObject {
 
   async render(path) {
     const store = this.ctx.storage;
-    const { items } = await this.catalog();
     if (path === '/')
-      return items
+      return (await this.catalog()).items
         .filter((a) => !a.hidden)
         .map(card)
         .join('');
     if (/^\/covers\/[0-9a-f-]{36}$/.test(path)) {
-      if (!items.some((a) => !a.hidden && a.art === path)) return missing();
+      if (!(await this.catalog()).items.some((a) => !a.hidden && a.art === path)) return missing();
       const blob = await store.get(path);
       return blob
         ? new Response(blob, {
@@ -73,8 +72,10 @@ export class AppDirectory extends DurableObject {
         : missing();
     }
     const match = path.match(/^\/policies\/([a-z0-9-]+)\/?$/);
-    if (!match) return missing();
-    const doc = await store.get('policy:' + match[1]);
+    const slug = path.match(/^\/([a-z0-9-]{1,80})\/?$/);
+    const id = match?.[1] ?? (slug && (await store.get('slug:' + slug[1])));
+    if (!id) return missing();
+    const doc = await store.get('policy:' + id);
     return doc
       ? new Response(policy(doc.name, doc.text), {
           headers: { ...security, 'Content-Type': 'text/html; charset=utf-8' },
@@ -87,18 +88,31 @@ export class AppDirectory extends DurableObject {
     const current = await this.catalog();
     if (input.revision !== current.revision)
       throw new FormError('Danh sách đã thay đổi ở cửa sổ khác. Hãy tải lại trang.', 409);
-    const items = [...current.items];
+    const { action } = input;
+    let items = [...current.items];
     const idx = items.findIndex((item) => item.id === input.id);
     const item = items[idx];
-    const { action } = input;
-    if (!item && !(action === 'save' && input.id === ''))
+    if (!item && action !== 'reorder' && !(action === 'save' && input.id === ''))
       throw new FormError('Không tìm thấy ứng dụng.', 404);
     const updates = {};
-    if (action === 'save') {
+    if (action === 'reorder') {
+      items = reorder(items, input.ids);
+    } else if (action === 'save') {
       const id = item?.id ?? crypto.randomUUID();
       const art = input.upload ? '/covers/' + crypto.randomUUID() : null;
       if (art) updates[art] = readCover(input.upload);
       const record = validate(input, id, item, art);
+      // Each published alias stays bound to its document across renames and removals.
+      if (record.slug) {
+        const alias = 'slug:' + record.slug;
+        const owner = await store.get(alias);
+        const conflict = items.some(
+          (other) => other.id !== id && other.privacy.replace(/\/$/, '') === '/' + record.slug,
+        );
+        if ((owner && owner !== id) || conflict)
+          throw new FormError('Đường dẫn này đã được dùng. Hãy chọn tên khác.', 409);
+        updates[alias] = id;
+      }
       if (input.inline) updates['policy:' + id] = { name: record.name, text: policyText(input.text) };
       if (!item) items.push(record);
       else items[idx] = record;
@@ -189,12 +203,15 @@ export default {
     if (pathname.startsWith('/covers/') || pathname.startsWith('/policies/'))
       return directory.render(pathname);
     const file = await env.ASSETS.fetch(request);
+    // Existing assets and policy pages always take priority over custom aliases.
+    if (file.status === 404 && /^\/[a-z0-9-]{1,80}\/?$/.test(pathname))
+      return directory.render(pathname);
     if (pathname !== '/' || !file.ok || request.method === 'HEAD') return file;
     const cards = await directory.render('/');
     const result = new HTMLRewriter()
       .on('#cards', {
         element(el) {
-          el.setInnerContent(cards || '<p>Chưa có ứng dụng nào.</p>', { html: true });
+          el.setInnerContent(cards || '<p>No apps available yet.</p>', { html: true });
         },
       })
       .transform(file);

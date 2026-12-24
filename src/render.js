@@ -14,7 +14,7 @@ export function card(app) {
   const link = (url, icon, label, style, external = false) =>
     url
       ? `<a class="${style}" href="${escape(url)}" ${external ? 'target="_blank" rel="noopener noreferrer"' : ''}>${icon}${label}</a>`
-      : `<button class="${style}" disabled title="Chưa có trên App Store">${icon}${label}</button>`;
+      : `<button class="${style}" disabled title="Not available on the App Store yet">${icon}${label}</button>`;
   const image = app.art.startsWith('/') ? app.art : '/art/' + app.art + '.svg';
   return `<article class="card">
     <img class="cover" src="${escape(image)}" alt="" width="720" height="268">
@@ -37,6 +37,6 @@ export function policy(name, body) {
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Privacy Policy · ${escape(name)}</title><link rel="stylesheet" href="/site.css"></head>
-    <body><main class="policy"><a href="/">← Hồ Quốc Diệu</a>
+    <body><main class="policy"><a href="/">← HO QUOC DIEU</a>
     <h1>Privacy Policy · ${escape(name)}</h1>${paragraphs}</main></body></html>`;
 }

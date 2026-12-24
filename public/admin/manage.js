@@ -1,4 +1,4 @@
-'use strict';
+import { enableSorting } from './sort.js';
 const $ = (selector) => document.querySelector(selector);
 const login = $('#login');
 const dashboard = $('#dashboard');
@@ -8,6 +8,8 @@ const credentials = $('#credentials');
 const field = (name) => form.elements.namedItem(name);
 const imageFile = $('#choose input');
 const statusBox = $('#status');
+const list = $('#apps');
+let fadeTimer, clearTimer, savingOrder;
 let catalog,
   current,
   upload,
@@ -17,6 +19,7 @@ async function api(path, data) {
   const response = await fetch('/api/' + path, {
     method: data ? 'POST' : 'GET',
     cache: 'no-store',
+    keepalive: data?.action === 'reorder' && data.ids.length < 1000,
     headers: data ? { 'Content-Type': 'application/json' } : {},
     body: data ? JSON.stringify(data) : undefined,
   });
@@ -31,8 +34,17 @@ async function api(path, data) {
 }
 
 function message(text, error = false) {
+  clearTimeout(fadeTimer);
+  clearTimeout(clearTimer);
+  if (!text) {
+    statusBox.classList.remove('visible');
+    clearTimer = setTimeout(() => (statusBox.textContent = ''), 200);
+    return;
+  }
   statusBox.textContent = text;
   statusBox.classList.toggle('error', error);
+  statusBox.classList.add('visible');
+  fadeTimer = setTimeout(() => message(''), error ? 8000 : 2500);
 }
 
 async function run(task, owner) {
@@ -44,6 +56,8 @@ async function run(task, owner) {
   if (alert) alert.textContent = '';
   if (submit) submit.disabled = true;
   try {
+    if (orderTimer) flushOrder();
+    if (savingOrder && !(await savingOrder)) return;
     await task();
   } catch (e) {
     const text =
@@ -78,37 +92,121 @@ function cover(art) {
   return art.startsWith('/covers/') ? '/api' + art : '/art/' + art + '.svg';
 }
 
-function draw() {
-  const list = $('#apps');
-  list.replaceChildren();
-  $('#total').textContent = catalog.items.length + ' ứng dụng';
-  catalog.items.forEach((item, i) => {
-    const row = $('#row').content.firstElementChild.cloneNode(true);
-    row.classList.toggle('muted', item.hidden);
-    row.querySelector('h2').textContent = item.name;
-    row.querySelector('a').href = item.privacy;
-    row.querySelector('img').src = cover(item.art);
-    row.querySelector('[data-action="visibility"]').textContent = item.hidden ? 'Hiện' : 'Ẩn';
-    row.querySelector('[data-action="up"]').disabled = i === 0;
-    row.querySelector('[data-action="down"]').disabled = i === catalog.items.length - 1;
-    row.querySelector('.tools').onclick = (event) => {
-      const action = event.target.closest('button')?.dataset.action;
-      if (!action) return;
-      if (action === 'edit') return run(() => edit(item));
-      if (
-        action === 'delete' &&
-        !confirm('Xóa “' + item.name + '” khỏi danh sách? Trang Privacy đã công bố vẫn được giữ.')
-      )
-        return;
-      run(async () => {
-        catalog = await api('catalog', { action, id: item.id, revision: catalog.revision });
-        draw();
-        message('Đã cập nhật danh sách.');
-      });
-    };
-    list.append(row);
-  });
+let orderTimer;
+const sorting = enableSorting(
+  list,
+  () => !busy,
+  (keyboard) => {
+    clearTimeout(orderTimer);
+    if (keyboard) orderTimer = setTimeout(flushOrder, 180);
+    else flushOrder();
+  },
+);
+
+function flushOrder() {
+  clearTimeout(orderTimer);
+  orderTimer = null;
+  savingOrder ??= Promise.resolve().then(saveOrder);
 }
+window.addEventListener('pagehide', () => {
+  if (orderTimer) flushOrder();
+});
+
+// Keep moving instantly even on slow connections. Only send the latest
+// outstanding order after the previous revision has been acknowledged.
+async function saveOrder() {
+  try {
+    while (true) {
+      const ids = Array.from(list.children, (row) => row.dataset.id);
+      if (ids.every((id, i) => id === catalog.items[i].id)) break;
+      catalog = await api('catalog', { action: 'reorder', ids, revision: catalog.revision });
+    }
+    message('Đã cập nhật danh sách.');
+    return true;
+  } catch (error) {
+    sorting.cancel();
+    draw();
+    message(error instanceof TypeError ? 'Chưa lưu được thứ tự. Hãy thử lại.' : error.message, true);
+    return false;
+  } finally {
+    savingOrder = null;
+  }
+}
+
+function draw() {
+  const existing = new Map(Array.from(list.children, (row) => [row.dataset.id, row]));
+  $('#total').textContent = catalog.items.length + ' ứng dụng';
+  $('#sortHint').hidden = catalog.items.length < 2;
+  catalog.items.forEach((item, i) => {
+    const row = existing.get(item.id) ?? $('#row').content.firstElementChild.cloneNode(true);
+    existing.delete(item.id);
+    row.dataset.id = item.id;
+    row.classList.toggle('muted', item.hidden);
+    const title = row.querySelector('h2');
+    if (title.textContent !== item.name) title.textContent = item.name;
+    row.querySelector('a').href = item.privacy;
+    const image = row.querySelector('img');
+    if (image.getAttribute('src') !== cover(item.art)) image.src = cover(item.art);
+    row.querySelector('[data-action="visibility"]').textContent = item.hidden ? 'Hiện' : 'Ẩn';
+    if (list.children[i] !== row) list.insertBefore(row, list.children[i] || null);
+  });
+  for (const row of existing.values()) row.remove();
+  sorting.refresh();
+}
+
+list.addEventListener('click', (event) => {
+  const action = event.target.closest('button')?.dataset.action;
+  if (!['visibility', 'edit', 'delete'].includes(action)) return;
+  const item = catalog.items.find((app) => app.id === event.target.closest('.row').dataset.id);
+  if (action === 'edit') return run(() => edit(item));
+  if (
+    action === 'delete' &&
+    !confirm('Xóa “' + item.name + '” khỏi danh sách? Trang Privacy đã công bố vẫn được giữ.')
+  )
+    return;
+  run(async () => {
+    catalog = await api('catalog', { action, id: item.id, revision: catalog.revision });
+    draw();
+    message('Đã cập nhật danh sách.');
+  });
+});
+
+function suggestSlug() {
+  const name = field('name').value;
+  let slug = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replaceAll('đ', 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (current?.privacy === '/' + slug + '/') slug += '-privacy';
+  return slug.slice(0, 80).replace(/-$/, '');
+}
+
+let autoSlug;
+function previewUrl() {
+  if (autoSlug) field('slug').value = suggestSlug();
+  const slug = field('slug').value.trim();
+  const invalid = slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+  const warning = invalid ? 'Dùng chữ thường không dấu, số và dấu gạch ngang giữa các từ.' : '';
+  field('slug').setCustomValidity(warning);
+  $('#urlPreview').textContent =
+    warning ||
+    (slug
+      ? location.origin + '/' + slug + '/'
+      : current
+        ? location.origin + '/policies/' + current.id + '/'
+        : 'Để trống để dùng đường dẫn tự động.');
+}
+
+field('slug').oninput = () => {
+  autoSlug = false;
+  previewUrl();
+};
+field('name').oninput = () => {
+  if (autoSlug && field('mode').value === 'inline') previewUrl();
+};
 
 function policyMode() {
   const inline = field('mode').value === 'inline';
@@ -116,6 +214,8 @@ function policyMode() {
   $('#policyText').hidden = !inline;
   field('privacy').required = !inline;
   field('text').required = inline;
+  field('slug').disabled = !inline;
+  if (inline) previewUrl();
 }
 field('mode').onchange = policyMode;
 
@@ -134,7 +234,9 @@ async function edit(item) {
   form.reset();
   $('#editor [role="alert"]').textContent = '';
   $('#editTitle').textContent = item ? 'Sửa ứng dụng' : 'Thêm ứng dụng';
-  const inline = item?.privacy === '/policies/' + item?.id + '/';
+  const inline = !!item?.slug || item?.privacy === '/policies/' + item?.id + '/';
+  autoSlug = !inline;
+  field('slug').value = item?.slug ?? '';
   field('name').value = item?.name ?? '';
   field('description').value = item?.description ?? '';
   field('play').value = item?.play ?? catalog.developer;
@@ -241,7 +343,11 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
 run(async () => {
-  const state = await api('session');
+  const waiting = setTimeout(() => message('Đang kiểm tra phiên đăng nhập…'), 450);
+  const state = await api('session').finally(() => {
+    clearTimeout(waiting);
+    message('');
+  });
   if (state.authenticated) return openDashboard();
   $('#welcome').textContent = state.setup
     ? 'Nhập mã kích hoạt riêng và đặt mật khẩu cho lần đăng nhập tiếp theo.'

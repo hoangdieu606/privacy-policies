@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { initial, developer, validate, FormError } from '../src/catalog.js';
+import { initial, developer, validate, reorder, FormError } from '../src/catalog.js';
 import { card, policy } from '../src/render.js';
 
 test('Five existing apps have local artwork, live policy files and the shared Play destination', () => {
@@ -56,4 +56,59 @@ test('An inline policy uses a stable address when an app is renamed', () => {
   const next = validate({ ...fields, name: 'New name' }, sample.id);
   assert.equal(original.privacy, next.privacy);
   assert.equal(original.privacy, '/policies/matchstick-puzzle/');
+});
+
+test('Reordering preserves hidden apps and existing fields and requires a complete permutation', () => {
+  const items = [{ ...sample, hidden: true }, ...initial.items.slice(1)];
+  const ids = items.map((a) => a.id);
+  const moved = reorder(items, [...ids.slice(1), ids[0]]);
+  assert.deepEqual(moved, [...items.slice(1), items[0]]);
+  assert.equal(moved.at(-1).hidden, true);
+  for (const order of [
+    undefined,
+    ids.slice(1),
+    [...ids, 'extra'],
+    [...ids.slice(1), ids[1]],
+    [...ids.slice(1), 'unknown'],
+  ])
+    assert.throws(() => reorder(items, order), FormError);
+});
+
+test('Inline policies accept a custom root address without taking over a fixed page', () => {
+  const input = { ...sample, inline: true, slug: 'my-game-2' };
+  const item = validate(input, 'some-id');
+  assert.equal(item.privacy, '/my-game-2/');
+  assert.equal(validate({ ...input, slug: '' }, item.id, item).privacy, '/policies/some-id/');
+  for (const slug of [
+    'admin',
+    'api',
+    'art',
+    'policies',
+    'covers',
+    'fonts',
+    '../login',
+    'a/b',
+    'bad?query',
+    'two--dashes',
+    '-bad',
+    'x'.repeat(81),
+    ...initial.items.map((a) => a.id),
+  ])
+    assert.throws(() => validate({ ...input, slug }, item.id, item), FormError);
+  const link = validate(
+    { ...input, inline: false, privacy: 'https://example.org/legal' },
+    item.id,
+    item,
+  );
+  assert.ok(!link.slug);
+  assert.equal(link.privacy, 'https://example.org/legal');
+});
+
+test('The home page uses an accessible icon-only login and English navigation', () => {
+  const html = readFileSync('public/index.html', 'utf8');
+  assert.match(html, /<html lang="en">/);
+  assert.match(html, /Apps <span>&amp;<\/span> Games/);
+  assert.match(html, /placeholder="Search apps\.\.\."/);
+  assert.match(html, /class="brand"[^>]*><img[^>]*>HO QUOC DIEU<\/a>/);
+  assert.match(html, /href="\/admin\/" aria-label="Admin login"[^>]*>\s*<svg[^]*?<\/svg>\s*<\/a>/);
 });

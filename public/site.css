@@ -2,6 +2,7 @@
   font-family: 'Be Vietnam Pro', system-ui, sans-serif;
   color: #1a1b2e;
   background: #f7f8fc;
+  --brand-size: 38px;
   --accent: #6240d9;
   --muted: #61667a;
   --line: #e5e6f0;
@@ -83,6 +84,7 @@ header .bar {
   min-height: 76px;
 }
 .brand,
+.admin-login,
 .admin-link,
 .search,
 .links > * {
@@ -94,7 +96,26 @@ header .bar {
   gap: 11px;
   font-weight: 700;
   font-size: 20px;
-  letter-spacing: -0.7px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.brand img,
+.admin-login svg {
+  width: var(--brand-size);
+  height: var(--brand-size);
+}
+.admin-login {
+  width: 44px;
+  height: 44px;
+  margin-right: calc((var(--brand-size) - 44px) / 2);
+  color: var(--accent);
+  border-radius: 14px;
+}
+.admin-login svg > rect {
+  color: #f0edff;
+}
+.admin-login:is(:hover, :focus-visible) svg > rect {
+  color: #e3dcff;
 }
 .admin-link {
   font-weight: 600;
@@ -106,7 +127,6 @@ header .bar {
   border-radius: 12px;
   color: #43455a;
 }
-.admin-link svg,
 .search svg {
   width: 18px;
   height: 18px;
@@ -213,7 +233,6 @@ h2 {
   white-space: nowrap;
   flex: 1;
   border-radius: 11px;
-  transition: background 0.16s;
 }
 .links svg {
   height: 17px;
@@ -311,9 +330,8 @@ footer a:hover,
     font-size: 17px;
     gap: 8px;
   }
-  .brand img {
-    width: 33px;
-    height: 33px;
+  :root {
+    --brand-size: 33px;
   }
   .admin-link {
     padding: 0 10px;
@@ -362,9 +380,6 @@ footer a:hover,
   }
 }
 @media (max-width: 349px) {
-  .admin-link span {
-    display: none;
-  }
   .wrap {
     width: calc(100% - 20px);
   }
@@ -385,5 +400,52 @@ footer a:hover,
 @media (max-width: 307px) {
   .links svg {
     display: none;
+  }
+}
+
+@media (min-width: 711px) and (pointer: fine) {
+  :root {
+    scrollbar-gutter: stable;
+  }
+}
+@media (scripting: none) {
+  .search {
+    display: none;
+  }
+}
+main:has(#cards:empty, #cards > p:only-child) .search {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-login svg > rect,
+  .admin-link,
+  .search,
+  .links > a,
+  button {
+    transition:
+      color 160ms ease,
+      border-color 160ms ease,
+      background-color 160ms ease,
+      box-shadow 160ms ease,
+      opacity 160ms ease;
+  }
+  .admin-login svg {
+    transition: transform 140ms ease;
+  }
+  .admin-login:active svg {
+    transform: scale(0.95);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 9px 24px #2920540e,
+      0 0 0 1px #6240d918;
   }
 }

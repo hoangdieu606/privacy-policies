@@ -75,6 +75,27 @@ function link(value, label, host) {
   throw new FormError('Liên kết ' + label + ' phải dùng HTTPS' + (host ? ' trên ' + host : '') + '.');
 }
 
+const reserved = new Set([
+  'admin',
+  'api',
+  'covers',
+  'policies',
+  'fonts',
+  'art',
+  'assets',
+  'index',
+  'cdn-cgi',
+  ...entries.map(([id]) => id),
+]);
+
+function policySlug(value) {
+  const slug = field(value, 'tên đường dẫn', 80, true);
+  if (slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+    throw new FormError('Tên đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang giữa các từ.');
+  if (reserved.has(slug)) throw new FormError('Đường dẫn này đã được dùng. Hãy chọn tên khác.');
+  return slug;
+}
+
 export function validate(input, id, existing, customArt) {
   const { name, description, play, apple, art, privacy, hidden } = input;
   if (
@@ -85,6 +106,7 @@ export function validate(input, id, existing, customArt) {
   )
     throw new FormError('Vui lòng chọn ảnh bìa.');
   if (typeof hidden !== 'boolean') throw new FormError('Trạng thái không hợp lệ.');
+  const slug = input.inline ? policySlug(input.slug ?? existing?.slug ?? '') : '';
   return {
     id,
     name: field(name, 'tên ứng dụng', 80),
@@ -93,7 +115,12 @@ export function validate(input, id, existing, customArt) {
     hidden,
     play: play === '' ? developer : link(play, 'CH Play', 'play.google.com'),
     apple: apple === '' ? '' : link(apple, 'App Store', 'apps.apple.com'),
-    privacy: input.inline ? '/policies/' + id + '/' : link(privacy, 'Privacy'),
+    ...(slug ? { slug } : {}),
+    privacy: input.inline
+      ? slug
+        ? '/' + slug + '/'
+        : '/policies/' + id + '/'
+      : link(privacy, 'Privacy'),
   };
 }
 
@@ -117,4 +144,18 @@ export function readCover(value) {
   if (!bytes.startsWith('RIFF') || bytes.slice(8, 12) !== 'WEBP')
     throw new FormError('Định dạng ảnh không hợp lệ.');
   return Uint8Array.from(bytes, (ch) => ch.charCodeAt(0));
+}
+
+// Only the order can come from the browser. Keep all stored fields, including
+// the visibility of unlisted apps and references to their published policies.
+export function reorder(items, ids) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  if (
+    !Array.isArray(ids) ||
+    ids.length !== items.length ||
+    new Set(ids).size !== items.length ||
+    !ids.every((id) => byId.has(id))
+  )
+    throw new FormError('Thứ tự ứng dụng không hợp lệ.');
+  return ids.map((id) => byId.get(id));
 }

@@ -5,7 +5,6 @@ const cards = [...document.querySelectorAll('.card')].map((card) => [
   plain(card.querySelector('h2').textContent + ' ' + card.querySelector('p').textContent),
 ]);
 if (cards.length) {
-  search.hidden = false;
   search.oninput = (event) => {
     const query = plain(event.target.value.trim());
     for (const [card, text] of cards) card.hidden = !text.includes(query);

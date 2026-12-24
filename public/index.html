@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Ứng dụng &amp; trò chơi | Hồ Quốc Diệu</title>
-  <meta name="description" content="Khám phá các ứng dụng và trò chơi của Hồ Quốc Diệu, liên kết tải và chính sách quyền riêng tư của từng ứng dụng.">
+  <title>Apps &amp; Games | HO QUOC DIEU</title>
+  <meta name="description" content="Explore apps and games by HO QUOC DIEU, find store links and read each app’s privacy policy.">
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/fonts/type.css">
   <link rel="stylesheet" href="/site.css">
@@ -12,20 +12,29 @@
 </head>
 <body>
   <header><div class="wrap bar">
-    <a href="/" class="brand"><img src="/mark.svg" width="38" height="38" alt="">Hồ Quốc Diệu</a>
-    <a class="admin-link" href="/admin/" aria-label="Đăng nhập quản trị"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>Đăng nhập<span>&nbsp;quản trị</span></a>
+    <a href="/" class="brand"><img src="/mark.svg" width="38" height="38" alt="">HO QUOC DIEU</a>
+    <a class="admin-login" href="/admin/" aria-label="Admin login" title="Admin login">
+      <svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38">
+        <rect width="40" height="40" rx="12" fill="currentColor"/>
+        <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <rect x="11.5" y="17" width="17" height="13.5" rx="3.5"/>
+          <path d="M15 17v-3a5 5 0 0 1 10 0v3M20 23v2.3"/>
+        </g>
+        <circle cx="20" cy="22.5" r="1.7" fill="currentColor"/>
+      </svg>
+    </a>
   </div></header>
   <main class="wrap">
     <div class="intro">
-      <h1>Ứng dụng <span>&amp;</span> trò chơi</h1>
-      <label class="search" hidden>
+      <h1>Apps <span>&amp;</span> Games</h1>
+      <label class="search">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
-        <input type="search" placeholder="Tìm ứng dụng..." aria-label="Tìm ứng dụng" maxlength="100" autocomplete="off">
+        <input type="search" placeholder="Search apps..." aria-label="Search apps" maxlength="100" autocomplete="off">
       </label>
     </div>
     <div id="cards" class="cards"></div>
-    <p class="empty" role="status" hidden>Không tìm thấy ứng dụng phù hợp.</p>
+    <p class="empty" role="status" hidden>No matching apps found.</p>
   </main>
-  <footer class="wrap bar"><span>© Hồ Quốc Diệu</span><a href="mailto:hoquocdieu@gmail.com">hoquocdieu@gmail.com</a></footer>
+  <footer class="wrap bar"><span>© HO QUOC DIEU</span><a href="mailto:hoquocdieu@gmail.com">hoquocdieu@gmail.com</a></footer>
 </body>
 </html>
