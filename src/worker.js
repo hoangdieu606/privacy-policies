@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { initial, validate, reorder, readCover, FormError, developer, policyText } from './catalog.js';
+import { publication } from './publication.js';
 import { card, policy } from './render.js';
 import { activeSessions, signIn, sessionId, setSession } from './auth.js';
 
@@ -136,6 +137,15 @@ export class AppDirectory extends DurableObject {
 
   async api(request, path, input) {
     const store = this.ctx.storage;
+    if (request.method === 'GET' && path.startsWith('/api/publication/')) {
+      const catalog = await this.catalog();
+      if (path === '/api/publication/revision') return json({ revision: catalog.revision });
+      if (path === '/api/publication/snapshot')
+        return json(await publication(store, catalog), 200, { 'X-Robots-Tag': 'noindex' });
+      if (/^\/api\/publication\/covers\/[0-9a-f-]{36}$/.test(path))
+        return this.render(path.slice('/api/publication'.length));
+      return missing();
+    }
     const account = await store.get('account');
     const id = await sessionId(request);
     const sessions = activeSessions(account);
