@@ -172,15 +172,6 @@ button:disabled {
 .tools {
   flex-wrap: wrap;
 }
-#published {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-#published.pending {
-  color: var(--accent);
-}
 #apps {
   margin-top: 14px;
   display: grid;
