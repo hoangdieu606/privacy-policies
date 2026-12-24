@@ -112,3 +112,12 @@ test('The home page uses an accessible icon-only login and English navigation', 
   assert.match(html, /class="brand"[^>]*><img[^>]*>HO QUOC DIEU<\/a>/);
   assert.match(html, /href="\/admin\/" aria-label="Admin login"[^>]*>\s*<svg[^]*?<\/svg>\s*<\/a>/);
 });
+
+test('The admin row has a keyboard-enabled drag handle and three app actions', () => {
+  const html = readFileSync('public/admin/index.html', 'utf8');
+  assert.match(html, /class="grip"[^>]*aria-keyshortcuts="ArrowUp ArrowDown"/);
+  assert.deepEqual(
+    [...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]),
+    ['visibility', 'edit', 'delete'],
+  );
+});

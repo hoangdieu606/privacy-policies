@@ -120,10 +120,6 @@ export class AppDirectory extends DurableObject {
       items[idx] = { ...item, hidden: !item.hidden };
     } else if (action === 'delete') {
       items.splice(idx, 1);
-    } else if (action === 'up' || action === 'down') {
-      const to = idx + (action === 'up' ? -1 : 1);
-      if (!items[to]) throw new FormError('Đã ở cuối hoặc đầu danh sách.');
-      [items[idx], items[to]] = [items[to], items[idx]];
     } else throw new FormError('Thao tác không hợp lệ.');
 
     const catalog = { revision: current.revision + 1, items };

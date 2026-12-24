@@ -18,8 +18,6 @@ export function enableSorting(list, canMove, onChange) {
           rows.length,
       );
       grip.disabled = rows.length < 2;
-      row.querySelector('[data-action="up"]').disabled = i === 0;
-      row.querySelector('[data-action="down"]').disabled = i === rows.length - 1;
     });
   }
 
@@ -52,17 +50,9 @@ export function enableSorting(list, canMove, onChange) {
     if (from !== to) onChange(keyboard);
   }
 
-  function step(row, amount, keyboard = false) {
-    if (drag || !canMove()) return;
-    move(row, [...list.children].indexOf(row) + amount, keyboard);
-  }
-
   list.addEventListener('click', (event) => {
     const row = event.target.closest('.row');
-    if (!row) return;
-    const action = event.target.closest('button')?.dataset.action;
-    if (action === 'up' || action === 'down') step(row, action === 'up' ? -1 : 1);
-    else if (!event.target.closest('a, button'))
+    if (row && !event.target.closest('a, button'))
       row.querySelector('.grip').focus({ preventScroll: true });
   });
   list.addEventListener('keydown', (event) => {
@@ -71,7 +61,9 @@ export function enableSorting(list, canMove, onChange) {
     const row = event.target.closest('.row');
     if (!row || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
-    step(row, event.key === 'ArrowUp' ? -1 : 1, true);
+    if (drag || !canMove()) return;
+    const step = event.key === 'ArrowUp' ? -1 : 1;
+    move(row, [...list.children].indexOf(row) + step, true);
   });
 
   // Cache row positions once per gesture. Only change transforms while dragging,

@@ -131,9 +131,9 @@ button:disabled {
 .message:empty {
   padding: 0;
 }
-.row [data-action='visibility'] {
-  width: 62px;
-  white-space: nowrap;
+.row .tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(62px, 1fr));
 }
 #apps {
   overflow-anchor: none;
@@ -202,11 +202,6 @@ button:disabled {
 .row.muted .summary {
   opacity: 0.58;
 }
-[data-action='up'],
-[data-action='down'] {
-  font-size: 19px;
-  padding: 0 6px;
-}
 dialog {
   width: min(540px, 94%);
   max-width: 100%;
@@ -254,9 +249,6 @@ html:has(dialog[open]) {
   }
   .row .tools {
     width: 100%;
-  }
-  .row button {
-    flex: auto;
   }
   .intro {
     flex-direction: column;
