@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Quản trị ứng dụng · Hồ Quốc Diệu</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/fonts/type.css">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/admin/manage.css">
+  <script src="/admin/manage.js" defer></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a href="/" class="brand"><img src="/mark.svg" width="38" height="38" alt="">Hồ Quốc Diệu</a>
+    <a class="admin-link" href="/">← Trang chủ</a>
+  </div></header>
+  <main class="wrap">
+    <p class="message" id="status" role="status">Đang kiểm tra phiên đăng nhập…</p>
+    <noscript>Hãy bật JavaScript để dùng trang quản trị.</noscript>
+    <form id="login" class="panel" method="post" hidden>
+      <img src="/mark.svg" width="46" height="46" alt="">
+      <h1>Đăng nhập quản trị</h1>
+      <p class="help" id="welcome"></p>
+      <label>Email quản trị<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+      <label><span id="passwordLabel">Mật khẩu</span><input name="password" type="password" required autocomplete="current-password" maxlength="256"></label>
+      <div class="setup" hidden>
+        <label>Mật khẩu mới<input name="next" type="password" minlength="14" maxlength="128" autocomplete="new-password" placeholder="Ít nhất 14 ký tự" disabled required></label>
+        <label>Nhập lại mật khẩu mới<input name="confirm" type="password" autocomplete="new-password" disabled required></label>
+      </div>
+      <p role="alert"></p>
+      <button class="primary">Đăng nhập</button>
+    </form>
+    <section id="dashboard" hidden>
+      <div class="intro"><h1>Quản trị ứng dụng</h1>
+        <div class="tools"><button id="password">Đổi mật khẩu</button><button id="logout">Đăng xuất</button></div>
+      </div>
+      <div class="bar tools"><strong id="total"></strong><button id="new" class="primary">＋ Thêm ứng dụng</button></div>
+      <div id="apps"></div>
+    </section>
+  </main>
+  <template id="row">
+    <article class="row">
+      <img class="thumb" width="112" height="58" alt="">
+      <div class="summary"><h2></h2><a target="_blank" rel="noopener noreferrer">Privacy ↗</a></div>
+      <div class="tools">
+        <button data-action="up" title="Di chuyển lên" aria-label="Di chuyển lên">↑</button>
+        <button data-action="down" title="Di chuyển xuống" aria-label="Di chuyển xuống">↓</button>
+        <button data-action="visibility"></button>
+        <button data-action="edit" class="edit">Sửa</button>
+        <button data-action="delete" class="danger">Xóa</button>
+      </div>
+    </article>
+  </template>
+  <dialog id="editor" aria-labelledby="editTitle">
+    <form method="post">
+      <h2 id="editTitle">Thêm ứng dụng</h2>
+      <label>Tên ứng dụng<input name="name" required maxlength="80" autofocus></label>
+      <label>Mô tả ngắn<textarea name="description" required rows="3" maxlength="320"></textarea></label>
+      <div class="media">
+        <img id="preview" class="cover" alt="Ảnh bìa mẫu">
+        <label>Ảnh bìa<select name="art">
+          <option value="shapes">Mặc định</option><option value="match">Que diêm</option>
+          <option value="lotus">Hoa sen</option><option value="fish">Thủy cung</option>
+          <option value="notes">Ghi chú</option><option value="moon">Trăng</option>
+          <option value="saved">Giữ ảnh hiện tại</option>
+          <option value="upload">Tải ảnh lên…</option>
+        </select></label>
+      </div>
+      <label id="choose" hidden>Ảnh JPG, PNG hoặc WebP, tối đa 8 MB<input type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <label>CH Play<input name="play" type="url" maxlength="1200" placeholder="Để trống để dùng trang nhà phát triển"></label>
+      <label>App Store<input name="apple" type="url" maxlength="1200" placeholder="Để trống để tắt nút"></label>
+      <label>Chính sách quyền riêng tư<select name="mode">
+        <option value="link">Dùng đường dẫn Privacy</option>
+        <option value="inline">Soạn chính sách trên trang này</option>
+      </select></label>
+      <label id="policyLink">Đường dẫn Privacy<input name="privacy" required maxlength="1200" placeholder="/ten-app/ hoặc https://…"></label>
+      <div id="policyText" hidden>
+        <label>Nội dung chính sách<textarea name="text" rows="9" maxlength="40000" placeholder="Nhập chính sách của bạn, bao gồm ngày hiệu lực và email liên hệ."></textarea></label>
+        <p class="help">Trang mới có đường dẫn riêng, các liên kết cũ vẫn được giữ. Để tạo tiêu đề mục, bắt đầu đoạn bằng ## và một dấu cách. Bỏ trống một dòng giữa các đoạn. Nội dung chính sách sẽ công khai khi lưu.</p>
+      </div>
+      <label class="toggle"><input type="checkbox" name="hidden">Ẩn ứng dụng khỏi trang chủ</label>
+      <p role="alert"></p>
+      <div class="tools actions"><button type="button" data-close>Hủy</button><button class="primary">Lưu ứng dụng</button></div>
+    </form>
+  </dialog>
+  <dialog id="credentials" aria-labelledby="changeTitle">
+    <form method="post">
+      <h2 id="changeTitle">Đổi mật khẩu</h2>
+      <p class="help">Các thiết bị khác sẽ được đăng xuất.</p>
+      <label>Mật khẩu hiện tại<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <label>Mật khẩu mới<input name="next" type="password" minlength="14" maxlength="128" autocomplete="new-password" placeholder="Ít nhất 14 ký tự" required></label>
+      <label>Nhập lại mật khẩu mới<input name="confirm" type="password" autocomplete="new-password" required></label>
+      <p role="alert"></p>
+      <div class="tools actions"><button type="button" data-close>Hủy</button><button class="primary">Đổi mật khẩu</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

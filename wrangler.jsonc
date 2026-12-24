@@ -2,6 +2,33 @@
   "name": "privacy",
   "compatibility_date": "2026-12-11",
   "assets": {
-    "directory": "./public"
-  }
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/",
+      "/api/*",
+      "/covers/*",
+      "/policies/*"
+    ]
+  },
+  "main": "src/worker.js",
+  "vars": {
+    "BOOTSTRAP_SHA256": "46dff97e74085b75adabcb1bcf60d8fa2b458345ae6d613b73c39eec3ec5070e"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DIRECTORY",
+        "class_name": "AppDirectory"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "AppDirectory"
+      ]
+    }
+  ]
 }

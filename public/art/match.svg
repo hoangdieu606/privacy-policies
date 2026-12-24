@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 268" width="720" height="268">
+<defs>
+  <linearGradient id="bg" x2=".24" y2="1"><stop stop-color="#ffdf9c"/><stop offset="1" stop-color="#ffb165"/></linearGradient>
+  <path id="star" d="M0 -16Q1 -1 12 0Q1 1 0 16Q-1 1 -12 0Q-1 -1 0 -16"/>
+
+<pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 38 V0 H38" stroke="#ffecc5" fill="none" stroke-width="2"/></pattern>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#fff5ce"/><stop offset=".58" stop-color="#ffdfa4"/><stop offset=".62" stop-color="#e9a264"/><stop offset="1" stop-color="#d98749"/></linearGradient>
+<linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff6547"/><stop offset="1" stop-color="#c5281e"/></linearGradient>
+<g id="m"><rect x="3" y="-6" width="55" height="13" rx="3" fill="url(#wood)" stroke="#ba6637" stroke-width="1.6"/><path d="M15-7C6-12-5-10-5 0S7 11 15 7Q23 0 15-7Z" fill="url(#red)" stroke="#bc371c" stroke-width="1.5"/><ellipse cx="5" cy="-5" rx="4" ry="2" fill="#ffba89"/></g>
+<g id="top"><use xlink:href="#m"/><use xlink:href="#m" y="71"/><use xlink:href="#m" y="142"/></g>
+<g id="left"><use xlink:href="#m" transform="translate(-7 8) rotate(90)"/><use xlink:href="#m" transform="translate(-7 80) rotate(90)"/></g>
+<g id="right"><use xlink:href="#m" transform="translate(67 8) rotate(90)"/><use xlink:href="#m" transform="translate(67 80) rotate(90)"/></g>
+<filter id="shade" x="-20%" y="-25%" width="150%" height="160%"><feDropShadow dx="1" dy="6" stdDeviation="2" flood-color="#aa4a16" flood-opacity=".35"/></filter>
+
+</defs>
+<path fill="url(#bg)" d="M0 0H720V268H0Z"/>
+
+<rect width="720" height="268" fill="url(#grid)" opacity=".52"/>
+<g opacity=".6" fill="#fca33e"><circle r="126" cx="-37" cy="235"/><circle r="123" cx="713" cy="-32"/></g>
+<g fill="#fff5d7"><use xlink:href="#star" transform="translate(615 177) scale(1.5)"/><use xlink:href="#star" x="98" y="51"/><use xlink:href="#star" x="65" y="79"/><use xlink:href="#star" x="640" y="203"/></g>
+<g transform="translate(126 65)" filter="url(#shade)">
+  <use xlink:href="#top"/><use xlink:href="#left"/><use xlink:href="#m" transform="translate(67 80) rotate(90)"/>
+  <use xlink:href="#m" x="106" y="71"/><use xlink:href="#m" transform="translate(135 43) rotate(90)"/>
+  <use xlink:href="#top" x="206"/><use xlink:href="#right" x="206"/>
+  <use xlink:href="#m" x="316" y="56"/><use xlink:href="#m" x="316" y="88"/>
+  <use xlink:href="#top" x="414"/><use xlink:href="#right" x="414"/><use xlink:href="#left" x="414"/>
+</g>
+<g fill="none" stroke="#ca601c" stroke-width="3.5" stroke-linecap="round"><path d="M420 193q-5 52-74 37" stroke-dasharray="6 10"/><path d="m354 243-14-15 19-6" stroke-linejoin="round"/></g>
+</svg>
