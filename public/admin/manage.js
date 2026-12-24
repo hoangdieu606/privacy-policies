@@ -92,6 +92,28 @@ function cover(art) {
   return art.startsWith('/covers/') ? '/api' + art : '/art/' + art + '.svg';
 }
 
+let publicationTimer;
+async function checkPublication() {
+  clearTimeout(publicationTimer);
+  const revision = catalog.revision;
+  const label = $('#published');
+  try {
+    const response = await fetch('/published.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error();
+    const live = (await response.json()).revision;
+    if (catalog.revision !== revision) return;
+    const pending = live < revision;
+    label.textContent = pending ? 'Chờ xuất bản' : 'Đã xuất bản';
+    label.classList.toggle('pending', pending);
+    if (!pending) return;
+  } catch {
+    if (catalog.revision !== revision) return;
+    label.textContent = 'Chưa kiểm tra được';
+  }
+  // Poll only a small static file while an update is pending.
+  publicationTimer = setTimeout(checkPublication, 30000);
+}
+
 let orderTimer;
 const sorting = enableSorting(
   list,
@@ -121,7 +143,8 @@ async function saveOrder() {
       if (ids.every((id, i) => id === catalog.items[i].id)) break;
       catalog = await api('catalog', { action: 'reorder', ids, revision: catalog.revision });
     }
-    message('Đã cập nhật danh sách.');
+    checkPublication();
+    message('Đã lưu thứ tự. Trang công khai sẽ tự cập nhật.');
     return true;
   } catch (error) {
     sorting.cancel();
@@ -134,6 +157,7 @@ async function saveOrder() {
 }
 
 function draw() {
+  checkPublication();
   const existing = new Map(Array.from(list.children, (row) => [row.dataset.id, row]));
   $('#total').textContent = catalog.items.length + ' ứng dụng';
   $('#sortHint').hidden = catalog.items.length < 2;
@@ -167,7 +191,7 @@ list.addEventListener('click', (event) => {
   run(async () => {
     catalog = await api('catalog', { action, id: item.id, revision: catalog.revision });
     draw();
-    message('Đã cập nhật danh sách.');
+    message('Đã lưu danh sách. Trang công khai sẽ tự cập nhật.');
   });
 });
 
@@ -306,7 +330,7 @@ form.onsubmit = (event) => {
     });
     editor.close();
     draw();
-    message('Đã lưu ứng dụng.');
+    message('Đã lưu ứng dụng. Trang công khai sẽ tự cập nhật.');
   }, form);
 };
 

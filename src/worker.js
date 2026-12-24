@@ -1,7 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { initial, validate, reorder, readCover, FormError, developer, policyText } from './catalog.js';
 import { publication } from './publication.js';
-import { card, policy } from './render.js';
 import { activeSessions, signIn, sessionId, setSession } from './auth.js';
 
 const security = {
@@ -52,35 +51,11 @@ export class AppDirectory extends DurableObject {
     return (await this.ctx.storage.get('catalog')) ?? initial;
   }
 
-  async render(path) {
-    const store = this.ctx.storage;
-    if (path === '/')
-      return (await this.catalog()).items
-        .filter((a) => !a.hidden)
-        .map(card)
-        .join('');
-    if (/^\/covers\/[0-9a-f-]{36}$/.test(path)) {
-      if (!(await this.catalog()).items.some((a) => !a.hidden && a.art === path)) return missing();
-      const blob = await store.get(path);
-      return blob
-        ? new Response(blob, {
-            headers: {
-              ...security,
-              'Content-Type': 'image/webp',
-              'Cache-Control': 'public, max-age=86400, immutable',
-            },
-          })
-        : missing();
-    }
-    const match = path.match(/^\/policies\/([a-z0-9-]+)\/?$/);
-    const slug = path.match(/^\/([a-z0-9-]{1,80})\/?$/);
-    const id = match?.[1] ?? (slug && (await store.get('slug:' + slug[1])));
-    if (!id) return missing();
-    const doc = await store.get('policy:' + id);
-    return doc
-      ? new Response(policy(doc.name, doc.text), {
-          headers: { ...security, 'Content-Type': 'text/html; charset=utf-8' },
-        })
+  async cover(path, catalog) {
+    if (!catalog.items.some((a) => !a.hidden && a.art === path)) return missing();
+    const blob = await this.ctx.storage.get(path);
+    return blob
+      ? new Response(blob, { headers: { ...security, 'Content-Type': 'image/webp' } })
       : missing();
   }
 
@@ -143,7 +118,7 @@ export class AppDirectory extends DurableObject {
       if (path === '/api/publication/snapshot')
         return json(await publication(store, catalog), 200, { 'X-Robots-Tag': 'noindex' });
       if (/^\/api\/publication\/covers\/[0-9a-f-]{36}$/.test(path))
-        return this.render(path.slice('/api/publication'.length));
+        return this.cover(path.slice('/api/publication'.length), catalog);
       return missing();
     }
     const account = await store.get('account');
@@ -200,31 +175,35 @@ export class AppDirectory extends DurableObject {
   }
 }
 
+// Assets are matched before the Worker. Only admin/API paths reach the database.
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     const { pathname } = new URL(request.url);
-    const directory = env.DIRECTORY.getByName('ho-quoc-dieu');
-    if (pathname.startsWith('/api/')) return directory.fetch(request);
-    if (!['GET', 'HEAD'].includes(request.method)) return missing();
-    if (pathname.startsWith('/covers/') || pathname.startsWith('/policies/'))
-      return directory.render(pathname);
-    const file = await env.ASSETS.fetch(request);
-    // Existing assets and policy pages always take priority over custom aliases.
-    if (file.status === 404 && /^\/[a-z0-9-]{1,80}\/?$/.test(pathname))
-      return directory.render(pathname);
-    if (pathname !== '/' || !file.ok || request.method === 'HEAD') return file;
-    const cards = await directory.render('/');
-    const result = new HTMLRewriter()
-      .on('#cards', {
-        element(el) {
-          el.setInnerContent(cards || '<p>No apps available yet.</p>', { html: true });
-        },
-      })
-      .transform(file);
-    const headers = new Headers(result.headers);
-    headers.delete('ETag');
-    headers.delete('Last-Modified');
-    for (const [name, value] of Object.entries(security)) headers.set(name, value);
-    return new Response(result.body, { headers });
+    if (!pathname.startsWith('/api/')) return missing();
+    const result = await env.DIRECTORY.getByName('ho-quoc-dieu').fetch(request);
+    // Optional low-latency trigger. The scheduled publisher also handles missed hooks.
+    if (result.ok && pathname === '/api/catalog' && request.method === 'POST' && env.PUBLISH_HOOK) {
+      context.waitUntil(triggerBuild(env.PUBLISH_HOOK));
+    }
+    return result;
   },
 };
+
+async function triggerBuild(hook) {
+  if (
+    !/^https:\/\/api\.cloudflare\.com\/client\/v4\/workers\/builds\/deploy_hooks\/[a-zA-Z0-9_-]+$/.test(
+      hook,
+    )
+  )
+    return;
+  try {
+    const result = await fetch(hook, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!result.ok) console.warn('Deploy hook returned HTTP', result.status);
+  } catch {
+    console.warn('Deploy hook unavailable. Scheduled publication will retry.');
+  }
+}
