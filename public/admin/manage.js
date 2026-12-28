@@ -239,7 +239,8 @@ async function edit(item) {
   field('slug').value = item?.slug ?? '';
   field('name').value = item?.name ?? '';
   field('description').value = item?.description ?? '';
-  field('play').value = item?.play ?? catalog.developer;
+  field('play').value = item?.play ?? '';
+  field('web').value = item?.web ?? '';
   field('apple').value = item?.apple ?? '';
   field('mode').value = inline ? 'inline' : 'link';
   field('privacy').value = inline ? '' : (item?.privacy ?? '');

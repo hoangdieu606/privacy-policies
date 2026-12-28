@@ -1,4 +1,4 @@
-export const developer = 'https://play.google.com/store/apps/dev?id=8683815083759387091';
+const developer = 'https://play.google.com/store/apps/dev?id=8683815083759387091';
 const entries = [
   [
     'matchstick-puzzle',
@@ -32,6 +32,13 @@ const entries = [
   ],
 ];
 
+const defaultWeb = (id) => id === 'lich-viet' ? 'https://iqviet.net/lich-am' : '';
+
+export function upgradeItem(item) {
+  if (item.web !== undefined) return item;
+  return { ...item, play: item.play === developer ? '' : item.play, web: defaultWeb(item.id) };
+}
+
 export const initial = {
   revision: 0,
   items: entries.map(([id, name, description, art]) => ({
@@ -40,7 +47,8 @@ export const initial = {
     description,
     art,
     privacy: '/' + id + '/',
-    play: developer,
+    play: '',
+    web: defaultWeb(id),
     apple: '',
     hidden: false,
   })),
@@ -61,7 +69,7 @@ function field(value, label, max, optional = false) {
 
 function link(value, label, host) {
   const href = field(value, label, 1200);
-  if (!host && /^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?$/i.test(href)) return href;
+  if (label === 'Privacy' && /^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?$/i.test(href)) return href;
   try {
     const url = new URL(href);
     if (
@@ -97,7 +105,7 @@ function policySlug(value) {
 }
 
 export function validate(input, id, existing, customArt) {
-  const { name, description, play, apple, art, privacy, hidden } = input;
+  const { name, description, play, apple, web = existing?.web ?? '', art, privacy, hidden } = input;
   if (
     !customArt &&
     !entries.some((item) => item[3] === art) &&
@@ -113,7 +121,8 @@ export function validate(input, id, existing, customArt) {
     description: field(description, 'mô tả', 320),
     art: customArt || art,
     hidden,
-    play: play === '' ? developer : link(play, 'CH Play', 'play.google.com'),
+    web: web === '' ? '' : link(web, 'Web'),
+    play: play === '' ? '' : link(play, 'CH Play', 'play.google.com'),
     apple: apple === '' ? '' : link(apple, 'App Store', 'apps.apple.com'),
     ...(slug ? { slug } : {}),
     privacy: input.inline

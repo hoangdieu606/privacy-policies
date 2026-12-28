@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { initial, validate, reorder, readCover, FormError, developer, policyText } from './catalog.js';
+import { initial, validate, reorder, readCover, FormError, upgradeItem, policyText } from './catalog.js';
 import { card, policy } from './render.js';
 import { activeSessions, signIn, sessionId, setSession } from './auth.js';
 
@@ -48,7 +48,8 @@ export class AppDirectory extends DurableObject {
   }
 
   async catalog() {
-    return (await this.ctx.storage.get('catalog')) ?? initial;
+    const data = await this.ctx.storage.get('catalog');
+    return data ? { ...data, items: data.items.map(upgradeItem) } : initial;
   }
 
   async render(path) {
@@ -163,7 +164,7 @@ export class AppDirectory extends DurableObject {
     }
     if (path === '/api/catalog') {
       const data = input ? await this.mutate(input) : await this.catalog();
-      return json({ ...data, developer });
+      return json(data);
     }
     if (!input && /^\/api\/policy\/[0-9a-z-]+$/.test(path))
       return json((await store.get('policy:' + path.split('/').pop())) ?? { text: '' });

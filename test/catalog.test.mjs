@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { initial, developer, validate, reorder, FormError } from '../src/catalog.js';
+import { initial, upgradeItem, validate, reorder, FormError } from '../src/catalog.js';
 import { card, policy } from '../src/render.js';
 
-test('Five existing apps have local artwork, live policy files and the shared Play destination', () => {
+test('Five existing apps have local artwork, live policy files and no default store links', () => {
   assert.deepEqual(
     initial.items.map((a) => a.name),
     ['Matchstick', 'Lotus Flame', 'Aquascape', 'Copy Paste', 'Lịch Việt'],
   );
   for (const app of initial.items) {
-    assert.equal(app.play, developer);
+    assert.equal(app.play, '');
     assert.equal(app.apple, '');
     assert.match(card(app), /<button class="apple" disabled/);
     assert.match(readFileSync('public' + app.privacy + 'index.html', 'utf8'), /privacy policy/i);
@@ -21,14 +21,15 @@ test('Five existing apps have local artwork, live policy files and the shared Pl
 
 const sample = initial.items[0];
 
-test('Store and policy links are checked and an empty Play field restores the developer page', () => {
+test('Store and policy links are checked and an empty Play field disables the button', () => {
   const apple = 'https://apps.apple.com/vn/app/id123';
   const item = validate({ ...sample, apple, play: '' }, sample.id);
-  assert.equal(item.play, developer);
+  assert.equal(item.play, '');
   assert.match(card(item), /<a class="apple"/);
   for (const invalid of [
     { play: 'https://play.google.com.example.org/app' },
     { apple: 'https://example.org/app' },
+    { web: 'javascript:alert(1)' },
     { privacy: '//example.org' },
     { privacy: 'javascript:alert(1)' },
     { name: ' ' },
@@ -120,4 +121,17 @@ test('The admin row has a keyboard-enabled drag handle and three app actions', (
     [...html.matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]),
     ['visibility', 'edit', 'delete'],
   );
+});
+
+test('Legacy links, clickable names and independent web and store buttons', () => {
+  const old = { ...sample, web: undefined, play: 'https://play.google.com/store/apps/dev?id=8683815083759387091' };
+  const html = card(upgradeItem(old));
+  assert.equal(html.match(/ disabled/g).length, 3);
+  assert.ok(html.includes(`<h2><a href="${sample.privacy}"`));
+  const lunar = upgradeItem({ ...old, id: 'lich-viet' });
+  assert.match(card(lunar), /class="web" href="https:\/\/iqviet.net\/lich-am"/);
+  assert.equal(upgradeItem(validate({ ...lunar, web: '' }, lunar.id, lunar)).web, '');
+  const play = 'https://play.google.com/store/apps/details?id=com.example';
+  assert.equal(upgradeItem({ ...old, play }).play, play);
+  assert.match(card(validate({ ...sample, play }, sample.id)), /<a class="play"/);
 });

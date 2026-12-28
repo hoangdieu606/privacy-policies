@@ -248,15 +248,19 @@ h2 {
 .apple:hover {
   background: #35374e;
 }
-.apple:disabled {
+.links button:disabled {
+  cursor: default;
   background: #f1f2f6;
   color: #878c9f;
 }
-.privacy {
+.links button:disabled svg path[fill] { fill: currentColor; }
+.card h2 a { color: inherit; text-decoration: none; }
+.card h2 a:hover, .card h2 a:focus-visible { color: #5c3dc9; text-decoration: underline; }
+.web {
   background: #f0edff;
   color: #5c3dc9;
 }
-.privacy:hover {
+a.web:hover {
   background: #e4ddff;
 }
 .empty {
